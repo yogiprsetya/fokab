@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# README.md — Panduan Setup Local-First (Next.js + PostgreSQL)
 
-## Getting Started
+Aplikasi belajar bahasa Inggris dari video YouTube dengan subtitle bilingual, kamus klik-kata interaktif, *flashcard* (SM-2), dan modul grammar.
 
-First, run the development server:
+---
 
+## 1. Prasyarat Sistem
+
+Pastikan perangkat lokal Anda sudah terpasang:
+- **Node.js** versi `20.x` atau lebih baru
+- **npm** / **pnpm**
+- **Docker Desktop** (atau PostgreSQL lokal terinstal langsung)
+
+---
+
+## 2. Langkah Menjalankan di Lokal (*Local-First*)
+
+### Langkah 1: Instalasi Dependensi
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Langkah 2: Jalankan PostgreSQL Lokal
+Nyalakan container PostgreSQL lokal menggunakan Docker Compose:
+```bash
+docker compose up -d
+```
+*(Contoh `docker-compose.yml` menggunakan image `postgres:16-alpine` pada port `5432` dengan database `engki_local`.)*
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Langkah 3: Konfigurasi Environment Variables
+Salin `.env.example` menjadi `.env.local`:
+```bash
+cp .env.example .env.local
+```
+Isi variabel berikut:
+```env
+# PostgreSQL Local (ganti ke connection string Supabase jika ingin connect ke DB Manager Supabase)
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/engki_local
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Auth JWT Secret (buat string acak minimal 32 karakter)
+JWT_SECRET=ganti_dengan_random_secret_minimal_32_karakter
 
-## Learn More
+# Opsional: API Terjemahan / Kamus / AI
+OPENAI_API_KEY=
+GOOGLE_TRANSLATE_API_KEY=
+```
 
-To learn more about Next.js, take a look at the following resources:
+### Langkah 4: Push Skema Database & Jalankan Seed Data
+```bash
+npx drizzle-kit push
+npx tsx src/db/seed.ts
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Langkah 5: Jalankan Aplikasi Next.js
+```bash
+npm run dev
+```
+Buka [http://localhost:3000](https://www.google.com/search?q=http%3A%2F%2Flocalhost%3A3000) di browser.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 3. Menghubungkan ke Supabase sebagai DB Manager
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Karena aplikasi ini menggunakan **PostgreSQL standar** via `DATABASE_URL`:
+- Anda tetap bisa memakai **Supabase Studio** sebagai *DB Manager* untuk melihat tabel, menjalankan SQL, dan memantau data.
+- Cukup salin *Connection String* (Transaction/Session Pooler atau Direct Connection) dari dashboard PostgreSQL/Supabase Anda ke `DATABASE_URL` di `.env.local`, lalu jalankan `npx drizzle-kit push` dan `npx tsx src/db/seed.ts`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## 4. Perintah Harian yang Sering Dipakai
+
+| Perintah | Fungsi |
+| :--- | :--- |
+| `docker compose up -d` | Jalankan PostgreSQL lokal |
+| `docker compose down` | Hentikan PostgreSQL lokal |
+| `npx drizzle-kit push` | Sinkronkan perubahan `src/db/schema.ts` ke database |
+| `npx drizzle-kit studio` | Buka GUI database lokal bawaan Drizzle di browser |
+| `npm run lint && npx tsc --noEmit` | Cek error lint dan TypeScript sebelum commit |
